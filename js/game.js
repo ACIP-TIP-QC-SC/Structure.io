@@ -399,7 +399,16 @@
     showCountdown();
   }
 
-  function renderIntro() { /* start menu is static: title, subtitle, Break ground */ }
+  // start menu: the six tiers as a little skyline (rare answers build taller), and the player's best
+  function renderIntro() {
+    const anim = !reduced();
+    $("#introTiers").innerHTML = TIERS.map((t, i) => `<li style="--tc:${t.color};--i:${i}">
+        ${SkyIcons.building(t.key, { size: 44, animate: false })}
+        <span class="it-m mono">+${t.m}</span><span class="it-n">${esc(t.name)}</span></li>`).join("");
+    $("#introTiers").classList.toggle("anim", anim);
+    const best = store.get("sky_best", 0);
+    $("#introBest").textContent = best ? `Your best: ${best} m · ${CFG.classify(best)}. Can you reach 1,000 m?` : "Can you reach 1,000 m?";
+  }
 
   function syncMute() {
     const m = window.Sfx ? Sfx.muted : true;

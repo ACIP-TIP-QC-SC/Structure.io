@@ -76,9 +76,11 @@
     const eL = mark ? mark.r : 0, eMax = Math.max(extent, eL);
     const Hmax = Math.max(H, mark ? mark.h : 0);
     const labelH = mark ? 30 : 0;
-    const k = Math.max(0.05, Math.min((Hc - 40 - labelH) / (Hmax * cosE + eMax * 2 * sinE + 10), (W - 24) / (extent * 2 + (mark ? eL * 2 + 18 : 0))));
-    const ox = mark ? W - 12 - extent * k : W / 2, oy = Hc - 18 - labelH - eMax * sinE * k;
-    const oxL = 12 + eL * k;
+    const k = Math.max(0.05, Math.min((Hc - 40 - labelH) / (Hmax * cosE + eMax * 2 * sinE + 10), (W - 24) / (extent * 2 + (mark ? eL * 2 + 10 : 0))));
+    // side by side, centred as a pair: the landmark just left of the tower's footing grid
+    const GAP = 10, pairW = (eL * 2 + GAP + extent * 2) * k;
+    const oxL = mark ? Math.max(12 + eL * k, W / 2 - pairW / 2 + eL * k) : 0;
+    const ox = mark ? oxL + (eL + GAP + extent) * k : W / 2, oy = Hc - 18 - labelH - eMax * sinE * k;
     const ca = Math.cos(ang), sa = Math.sin(ang);
     let cx0 = ox;
     const pr = (x, y, z) => {
@@ -113,20 +115,28 @@
       ctx.strokeStyle = "rgba(0,71,171,0.45)";
       ctx.beginPath(); ctx.moveTo(oxL - 6, yt); ctx.lineTo(ox + 6, yt); ctx.stroke();
       ctx.restore();
-      // labels under each model
-      ctx.textAlign = "center"; ctx.textBaseline = "top";
+      // labels under each model: centred when they fit, else split either side of the gap
+      ctx.textBaseline = "top";
       const ly = oy + eMax * sinE * k + 8;
       const fit = (txt, maxW) => { let t = txt; while (t.length > 4 && ctx.measureText(t).width > maxW) t = t.slice(0, -2); return t === txt ? t : t.trim() + "…"; };
-      const colW = Math.max(60, Math.min(ox - oxL, W / 2) - 6);
-      ctx.font = "600 10.5px 'IBM Plex Mono', ui-monospace, monospace"; ctx.fillStyle = "#16284e";
-      const lx = Math.max(oxL, Math.min(colW, ctx.measureText(fit(markName.toUpperCase(), colW)).width) / 2 + 4);
-      ctx.fillText(fit(markName.toUpperCase(), colW), lx, ly);
-      ctx.font = "500 10px 'IBM Plex Mono', ui-monospace, monospace"; ctx.fillStyle = "#5d79a8";
-      ctx.fillText(fit(markNote, colW), lx, ly + 14);
-      ctx.font = "600 10.5px 'IBM Plex Mono', ui-monospace, monospace"; ctx.fillStyle = "#0047ab";
-      ctx.fillText("YOUR TOWER", ox, ly);
-      ctx.font = "500 10px 'IBM Plex Mono', ui-monospace, monospace"; ctx.fillStyle = "#5d79a8";
-      ctx.fillText(Math.round(H) + " m", ox, ly + 14);
+      const F1 = "600 10.5px 'IBM Plex Mono', ui-monospace, monospace", F2 = "500 10px 'IBM Plex Mono', ui-monospace, monospace";
+      const nameL = markName.toUpperCase();
+      ctx.font = F1;
+      const wL = Math.max(ctx.measureText(nameL).width, 70), wT = ctx.measureText("YOUR TOWER").width;
+      const split = oxL + wL / 2 + 10 > ox - wT / 2 || oxL - wL / 2 < 2;
+      const mid = (oxL + ox) / 2;
+      const put = (txt, font, color, x, y, align, maxW) => { ctx.font = font; ctx.fillStyle = color; ctx.textAlign = align; ctx.fillText(fit(txt, maxW), x, y); };
+      if (split) {
+        put(nameL, F1, "#16284e", mid - 6, ly, "right", mid - 10);
+        put(markNote, F2, "#5d79a8", mid - 6, ly + 14, "right", mid - 10);
+        put("YOUR TOWER", F1, "#0047ab", mid + 6, ly, "left", W - mid - 10);
+        put(Math.round(H) + " m", F2, "#5d79a8", mid + 6, ly + 14, "left", W - mid - 10);
+      } else {
+        put(nameL, F1, "#16284e", oxL, ly, "center", wL + 4);
+        put(markNote, F2, "#5d79a8", oxL, ly + 14, "center", wL + 40);
+        put("YOUR TOWER", F1, "#0047ab", ox, ly, "center", 200);
+        put(Math.round(H) + " m", F2, "#5d79a8", ox, ly + 14, "center", 200);
+      }
     }
     // Multi-coloured by element type, like an analysis model (see legend in index.html)
     const C = window.CadModel.COLORS;
