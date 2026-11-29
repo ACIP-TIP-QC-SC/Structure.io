@@ -5,6 +5,7 @@
 
   // ================= 3D wireframe structural model =================
   let canvas, ctx, raf = 0, last = 0, ang = 0.7, H = 0, geo = null, dpr = 1, W = 0, Hc = 0;
+  let mark = null, markName = "", markH = 0, markNote = ""; // real-world landmark shown beside the tower
   let dragging = false, dragX = 0, idle = 0;
   const EL = 0.36; // camera elevation (rad)
 
@@ -52,9 +53,12 @@
     }
     for (const [x, y] of [[-c, -c], [c, -c], [c, c], [-c, c]]) coreLines.push([x, y, 0, x, y, cz]);
     // foundation grid
-    for (let v = -84; v <= 84; v += 12) { grid.push([v, -84, 0, v, 84, 0], [-84, v, 0, 84, v, 0]); }
+    const G = gridExt();
+    for (let v = -G; v <= G; v += 12) { grid.push([v, -G, 0, v, G, 0], [-G, v, 0, G, v, 0]); }
     return { beams, cols, slabs, core, coreLines, braces, grid, lv };
   }
+
+  const gridExt = () => (mark ? 48 : 84);
 
   function frame(t) {
     raf = requestAnimationFrame(frame);
@@ -68,13 +72,18 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, Hc);
     const cosE = Math.cos(EL), sinE = Math.sin(EL);
-    const extent = 84 * Math.SQRT2;
-    const k = Math.max(0.05, Math.min((Hc - 40) / (H * cosE + extent * 2 * sinE + 10), (W - 24) / (extent * 2)));
-    const ox = W / 2, oy = Hc - 18 - extent * sinE * k;
+    const extent = gridExt() * Math.SQRT2;
+    const eL = mark ? mark.r : 0, eMax = Math.max(extent, eL);
+    const Hmax = Math.max(H, mark ? mark.h : 0);
+    const labelH = mark ? 30 : 0;
+    const k = Math.max(0.05, Math.min((Hc - 40 - labelH) / (Hmax * cosE + eMax * 2 * sinE + 10), (W - 24) / (extent * 2 + (mark ? eL * 2 + 18 : 0))));
+    const ox = mark ? W - 12 - extent * k : W / 2, oy = Hc - 18 - labelH - eMax * sinE * k;
+    const oxL = 12 + eL * k;
     const ca = Math.cos(ang), sa = Math.sin(ang);
+    let cx0 = ox;
     const pr = (x, y, z) => {
       const xr = x * ca - y * sa, yr = x * sa + y * ca;
-      return [ox + xr * k, oy - (z * cosE - yr * sinE) * k];
+      return [cx0 + xr * k, oy - (z * cosE - yr * sinE) * k];
     };
     const lines = (list, style, width) => {
       ctx.strokeStyle = style; ctx.lineWidth = width; ctx.beginPath();
@@ -89,6 +98,36 @@
         ctx.closePath(); ctx.fill();
       }
     };
+    // the landmark: single-ink wireframe, same scale and rotation as the tower
+    if (mark) {
+      cx0 = oxL;
+      quads(mark.fills, "rgba(10,31,68,0.05)");
+      lines(mark.lines, "rgba(22,40,78,0.78)", 0.85);
+      cx0 = ox;
+      // height reference: a dashed line at the landmark's top across to the tower
+      const yl = oy - markH * cosE * k, yt = oy - H * cosE * k;
+      ctx.save();
+      ctx.setLineDash([3, 4]); ctx.lineWidth = 1;
+      ctx.strokeStyle = "rgba(22,40,78,0.35)";
+      ctx.beginPath(); ctx.moveTo(oxL - 6, yl); ctx.lineTo(ox + 6, yl); ctx.stroke();
+      ctx.strokeStyle = "rgba(0,71,171,0.45)";
+      ctx.beginPath(); ctx.moveTo(oxL - 6, yt); ctx.lineTo(ox + 6, yt); ctx.stroke();
+      ctx.restore();
+      // labels under each model
+      ctx.textAlign = "center"; ctx.textBaseline = "top";
+      const ly = oy + eMax * sinE * k + 8;
+      const fit = (txt, maxW) => { let t = txt; while (t.length > 4 && ctx.measureText(t).width > maxW) t = t.slice(0, -2); return t === txt ? t : t.trim() + "…"; };
+      const colW = Math.max(60, Math.min(ox - oxL, W / 2) - 6);
+      ctx.font = "600 10.5px 'IBM Plex Mono', ui-monospace, monospace"; ctx.fillStyle = "#16284e";
+      const lx = Math.max(oxL, Math.min(colW, ctx.measureText(fit(markName.toUpperCase(), colW)).width) / 2 + 4);
+      ctx.fillText(fit(markName.toUpperCase(), colW), lx, ly);
+      ctx.font = "500 10px 'IBM Plex Mono', ui-monospace, monospace"; ctx.fillStyle = "#5d79a8";
+      ctx.fillText(fit(markNote, colW), lx, ly + 14);
+      ctx.font = "600 10.5px 'IBM Plex Mono', ui-monospace, monospace"; ctx.fillStyle = "#0047ab";
+      ctx.fillText("YOUR TOWER", ox, ly);
+      ctx.font = "500 10px 'IBM Plex Mono', ui-monospace, monospace"; ctx.fillStyle = "#5d79a8";
+      ctx.fillText(Math.round(H) + " m", ox, ly + 14);
+    }
     // Multi-coloured by element type, like an analysis model (see legend in index.html)
     const C = window.CadModel.COLORS;
     lines(geo.grid, "rgba(120,130,150,0.22)", 1);
@@ -126,8 +165,11 @@
       brace: "rgba(242,120,20,0.95)",     // belt trusses — orange
       support: "#1a9e5a"                  // fixed supports — green
     },
-    start(cv, height) {
+    // landmark: optional { name, h, note } — a MILESTONES entry with a model in js/landmarks.js
+    start(cv, height, landmark) {
       canvas = cv; ctx = cv.getContext("2d"); H = Math.max(4, height);
+      mark = landmark && window.Landmarks ? Landmarks.model(landmark.name) : null;
+      markName = landmark ? landmark.label || landmark.name : ""; markH = landmark ? landmark.h : 0; markNote = landmark ? landmark.note || "" : "";
       geo = buildGeometry(H);
       resize();
       if (!this._bound) {

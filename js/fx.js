@@ -13,9 +13,9 @@
   let shakeEls = [];
   let shakeUntil = 0, shakeAmp = 0;
 
-  const COBALT = ["#0047ab", "#3d7be0", "#ffffff", "#cfe0fa", "#1c5fc4"];
+  const COBALT = ["#b48cff", "#d9c8ff", "#ffffff", "#8f6bf0", "#4cc3ff"]; // supertall confetti: violet tier colour
   const GOLD = ["#f5b400", "#ffd560", "#fff1c2", "#ffffff", "#e09b00"];
-  const TIER_LINE = { lowrise: "#cfe0fa", vanity: "#f5b400", highrise: "#a9c8f5", skyscraper: "#7fb0ff", supertall: "#ffffff", megatall: "#ffffff" };
+  const TIER_LINE = {}; CFG.TIERS.forEach(t => { TIER_LINE[t.key] = t.color; });
 
   function resize() {
     dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -108,7 +108,7 @@
     // tier lines
     ctx.save();
     ctx.font = "600 12px 'IBM Plex Mono', ui-monospace, monospace";
-    ctx.textAlign = "right"; ctx.textBaseline = "bottom";
+    ctx.textAlign = "left"; ctx.textBaseline = "bottom";
     CFG.TIERS.forEach((t, i) => {
       const y = tagY + (cam - (i + 1) * spacing);
       if (y < -20 || y > H + 20) return;
@@ -120,7 +120,7 @@
       ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
       ctx.setLineDash([]);
       ctx.fillStyle = TIER_LINE[t.key];
-      ctx.fillText(t.name.toUpperCase() + " · +" + t.m + " m", W - 18, y - 6);
+      ctx.fillText(t.name.toUpperCase() + " · +" + t.m + " m", 16, y - 6); // left edge: clear of the ruler
     });
     ctx.restore();
 

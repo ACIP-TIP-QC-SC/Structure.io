@@ -149,12 +149,12 @@
   function floorLanded(f) {
     if (skip()) { checkCrossings(); return; }
     const y = zOf(f.top);
-    const xl = cx - towerW / 2, xr = cx + towerW / 2;
+    const [xl, xr] = spanAt(f.z);
     if (window.Fx && !reduced()) {
       Fx.burst({ x: xl, y, count: 4, kind: "dust", dir: Math.PI, spread: 1.2, speed: 0.8 });
       Fx.burst({ x: xr, y, count: 4, kind: "dust", dir: 0, spread: 1.2, speed: 0.8 });
       if (f.n % 2 === 0) {
-        for (let k = 0; k < 2; k++) Fx.burst({ x: xl + Math.random() * towerW, y: y + 2, count: 6, kind: "weld", dir: -Math.PI / 2, spread: 2.4, speed: 0.55 });
+        for (let k = 0; k < 2; k++) Fx.burst({ x: xl + Math.random() * (xr - xl), y: y + 2, count: 6, kind: "weld", dir: -Math.PI / 2, spread: 2.4, speed: 0.55 });
       }
       if (f.n % 5 === 4) Fx.shake(1.5, 120);
     }
@@ -258,68 +258,96 @@
   }
 
   // ---------------- the tower ----------------
+  // Seen corner-on, the same bundled tube as the end-screen model: nine 24 m tubes, each topping out
+  // at its cap (CFG.MODULES), so the silhouette steps in as it rises. A tube's screen position is
+  // d = i − j (as in the isometric view); it spans [d − 1, d + 1] half-diagonals, hw px each.
+  const ORDER = CFG.MODULES.slice(); // far → near (already sorted by i + j)
+  const hwPx = () => towerW / 6;
+  function spanAt(z) {                 // [left, right] in px at height z
+    let l = 3, r = -3;
+    for (const m of ORDER) if (m.cap > z) { const d = m.i - m.j; l = Math.min(l, d - 1); r = Math.max(r, d + 1); }
+    if (l > r) { l = -1; r = 1; }
+    const hw = hwPx();
+    return [cx + l * hw, cx + r * hw];
+  }
   function drawTower(now, vp) {
-    const x0 = cx - towerW / 2;
+    const hw = hwPx();
     const glassTop = Math.max(0, built - 2 * FLOOR);
-    // glass curtain wall
     if (glassTop > 0) {
-      const y1 = zOf(glassTop), h = gy - y1;
-      // soft white glow behind the tower so it lifts off the skyline
+      // soft glow behind the whole silhouette so it lifts off the skyline
       ctx.save();
-      ctx.shadowColor = "rgba(190,220,255,0.85)"; ctx.shadowBlur = 26;
-      ctx.fillStyle = "#cfe2fc"; ctx.fillRect(x0, y1, towerW, h);
-      ctx.restore();
-      const g = ctx.createLinearGradient(x0, 0, x0 + towerW, 0);
-      g.addColorStop(0, "#b8d5fb"); g.addColorStop(0.35, "#e4efff"); g.addColorStop(0.42, "#ffffff"); g.addColorStop(0.55, "#a9cbf7"); g.addColorStop(1, "#7aa6e6");
-      ctx.fillStyle = g; ctx.fillRect(x0, y1, towerW, h);
-      // mechanical floors every 60 m
-      ctx.fillStyle = "rgba(0,48,122,0.45)";
-      for (let z = 60; z < glassTop; z += 60) ctx.fillRect(x0, zOf(z + FLOOR), towerW, Math.max(2, FLOOR * s));
-      // slab lines
+      ctx.shadowColor = "rgba(190,220,255,0.8)"; ctx.shadowBlur = 24;
+      ctx.fillStyle = "#cfe2fc"; ctx.beginPath();
+      for (const m of ORDER) {
+        const h = Math.min(glassTop, m.cap); if (h <= 0) continue;
+        const d = m.i - m.j; ctx.rect(cx + (d - 1) * hw, zOf(h), 2 * hw, h * s);
+      }
+      ctx.fill(); ctx.restore();
       let step = FLOOR; while (step * s < 3) step *= 2;
-      ctx.strokeStyle = "rgba(255,255,255,0.55)"; ctx.lineWidth = 1;
-      ctx.beginPath();
-      for (let z = step; z < glassTop; z += step) { const y = Math.round(zOf(z)) + 0.5; ctx.moveTo(x0, y); ctx.lineTo(x0 + towerW, y); }
-      ctx.stroke();
-      // white mullions
-      ctx.strokeStyle = "rgba(255,255,255,0.5)";
-      ctx.beginPath();
-      for (let k = 1; k < 6; k++) { const x = Math.round(x0 + towerW * k / 6) + 0.5; ctx.moveTo(x, y1); ctx.lineTo(x, gy); }
-      ctx.stroke();
-      ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2.5; ctx.strokeRect(x0 + 1, y1 + 1, towerW - 2, h - 2);
+      for (const m of ORDER) {
+        const h = Math.min(glassTop, m.cap); if (h <= 0) continue;
+        const d = m.i - m.j, xm = cx + d * hw, y1 = zOf(h);
+        // lit face (left) and shaded face (right) of the tube
+        let g = ctx.createLinearGradient(xm - hw, 0, xm, 0);
+        g.addColorStop(0, "#d4e5fd"); g.addColorStop(0.55, "#f4f8ff"); g.addColorStop(1, "#bcd6fa");
+        ctx.fillStyle = g; ctx.fillRect(xm - hw, y1, hw, gy - y1);
+        g = ctx.createLinearGradient(xm, 0, xm + hw, 0);
+        g.addColorStop(0, "#94bbf1"); g.addColorStop(1, "#5f8fda");
+        ctx.fillStyle = g; ctx.fillRect(xm, y1, hw, gy - y1);
+        // mechanical floors every 60 m
+        ctx.fillStyle = "rgba(0,48,122,0.4)";
+        for (let z = 60; z < h; z += 60) ctx.fillRect(xm - hw, zOf(z + FLOOR), 2 * hw, Math.max(2, FLOOR * s));
+        // slab lines + mullions
+        ctx.strokeStyle = "rgba(255,255,255,0.5)"; ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let z = step; z < h; z += step) { const y = Math.round(zOf(z)) + 0.5; ctx.moveTo(xm - hw, y); ctx.lineTo(xm + hw, y); }
+        for (const f of [-0.5, 0.5]) { const x = Math.round(xm + f * hw) + 0.5; ctx.moveTo(x, y1); ctx.lineTo(x, gy); }
+        ctx.stroke();
+        // corner arris and the tube's outline; a bright ledge where it tops out
+        ctx.strokeStyle = "rgba(255,255,255,0.9)"; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(xm + 0.5, y1); ctx.lineTo(xm + 0.5, gy); ctx.stroke();
+        ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2;
+        ctx.strokeRect(xm - hw + 1, y1 + 1, 2 * hw - 2, gy - y1 - 1);
+        if (m.cap < glassTop) { ctx.fillStyle = "#ffffff"; ctx.fillRect(xm - hw, y1 - 1, 2 * hw, 3); }
+      }
       // light sweep after a Supertall / Megatall gain
       if (sweep) {
         const k = (now - sweep.t0) / 650;
         if (k > 1) sweep = null;
         else if (k > 0) {
-          const yb = zOf(sweep.z0 + (sweep.z1 - sweep.z0) * k);
+          const zb = sweep.z0 + (sweep.z1 - sweep.z0) * k, yb = zOf(zb);
+          const [l, r] = spanAt(Math.min(zb, glassTop - 1));
           const sg = ctx.createLinearGradient(0, yb + 40, 0, yb - 40);
           sg.addColorStop(0, "rgba(255,255,255,0)"); sg.addColorStop(0.5, "rgba(255,255,255,0.75)"); sg.addColorStop(1, "rgba(255,255,255,0)");
-          ctx.fillStyle = sg; ctx.fillRect(x0, Math.max(y1, yb - 40), towerW, 80);
+          ctx.fillStyle = sg; ctx.fillRect(l, Math.max(zOf(glassTop), yb - 40), r - l, 80);
         }
       }
-      // gold rim-light on a gem's new floors
+      // gold rim-light along the silhouette of a gem's new floors
       if (goldRim) {
         const k = (now - goldRim.t0) / 2000;
         if (k > 1) goldRim = null;
         else {
           ctx.strokeStyle = `rgba(245,180,0,${1 - k})`; ctx.lineWidth = 3;
-          const ya = zOf(Math.min(goldRim.z1, glassTop)), yb = zOf(goldRim.z0);
-          ctx.beginPath(); ctx.moveTo(x0 - 1, ya); ctx.lineTo(x0 - 1, yb); ctx.moveTo(x0 + towerW + 1, ya); ctx.lineTo(x0 + towerW + 1, yb); ctx.stroke();
+          ctx.beginPath();
+          for (let z = goldRim.z0; z < Math.min(goldRim.z1, glassTop); z += FLOOR) {
+            const [l, r] = spanAt(z), ya = zOf(z), yb = zOf(Math.min(z + FLOOR, glassTop));
+            ctx.moveTo(l - 1, ya); ctx.lineTo(l - 1, yb); ctx.moveTo(r + 1, ya); ctx.lineTo(r + 1, yb);
+          }
+          ctx.stroke();
         }
       }
     }
     // working face: open frame + scaffolding on the top two floors
-    if (built > glassTop) frameBlock(x0, glassTop, built, 0);
+    if (built > glassTop) frameBlock(glassTop, built, 0);
     // floors mid-landing drop in from above
     for (const f of landing) {
       const k = clamp((now - f.t0) / 160, 0, 1);
-      frameBlock(x0, f.z, f.top, (1 - easeOutBack(k)) * -12);
+      frameBlock(f.z, f.top, (1 - easeOutBack(k)) * -12);
     }
-    // concrete core leading the floors
+    // concrete core leading the floors (the central tube never stops)
     const top = topNow();
     if (top > 0) {
-      const cw = towerW * 0.34, coreH = Math.max(6, 3 * FLOOR) * s;
+      const cw = hw * 1.1, coreH = Math.max(6, 3 * FLOOR) * s;
       ctx.fillStyle = "#e3e7ee"; ctx.fillRect(cx - cw / 2, zOf(top) - coreH, cw, coreH);
       ctx.fillStyle = "#1e4a9a"; ctx.fillRect(cx - cw / 2 - 3, zOf(top) - coreH, cw + 6, Math.max(3, coreH * 0.35));
       ctx.strokeStyle = "rgba(255,255,255,0.6)"; ctx.lineWidth = 1; ctx.strokeRect(cx - cw / 2 - 3, zOf(top) - coreH, cw + 6, Math.max(3, coreH * 0.35));
@@ -328,24 +356,27 @@
     if (crown) {
       const k = clamp((now - crown.t0) / 1100, 0, 1);
       const yTop = zOf(built);
+      const [l, r] = spanAt(built - 1), half = Math.min((r - l) * 0.42, towerW * 0.3);
       const y = lerp(gy - 40, yTop, 1 - Math.pow(1 - k, 3));
       ctx.fillStyle = "#e9f2ff"; ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.moveTo(cx - towerW * 0.3, y); ctx.lineTo(cx + towerW * 0.3, y); ctx.lineTo(cx + 3, y - 34); ctx.lineTo(cx - 3, y - 34); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx - half, y); ctx.lineTo(cx + half, y); ctx.lineTo(cx + 3, y - 34); ctx.lineTo(cx - 3, y - 34); ctx.closePath(); ctx.fill(); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(cx, y - 34); ctx.lineTo(cx, y - 60); ctx.stroke();
     }
   }
-  function frameBlock(x0, za, zb, dy) {
+  function frameBlock(za, zb, dy) {
+    const [xl, xr] = spanAt(za), w = xr - xl;
     const ya = zOf(za) + dy, yb = zOf(zb) + dy;
-    ctx.fillStyle = "rgba(4,18,52,0.85)"; ctx.fillRect(x0, yb, towerW, ya - yb);
+    ctx.fillStyle = "rgba(4,18,52,0.85)"; ctx.fillRect(xl, yb, w, ya - yb);
     ctx.strokeStyle = "#dfe6f1"; ctx.lineWidth = Math.max(1, Math.min(3, 0.6 * s));
     ctx.beginPath();
-    for (let z = za; z <= zb + 0.01; z += FLOOR) { const y = zOf(z) + dy; ctx.moveTo(x0, y); ctx.lineTo(x0 + towerW, y); }
-    for (const fx of [0, 0.5, 1]) { const x = x0 + towerW * fx; ctx.moveTo(x, ya); ctx.lineTo(x, yb); }
+    for (let z = za; z <= zb + 0.01; z += FLOOR) { const y = zOf(z) + dy; ctx.moveTo(xl, y); ctx.lineTo(xr, y); }
+    const hw = hwPx();
+    for (let x = xl; x <= xr + 0.5; x += hw) { ctx.moveTo(x, ya); ctx.lineTo(x, yb); }
     ctx.stroke();
     // scaffold bracing
     ctx.strokeStyle = "rgba(255,198,41,0.55)"; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(x0 - 4, ya); ctx.lineTo(x0 - 4, yb); ctx.moveTo(x0 + towerW + 4, ya); ctx.lineTo(x0 + towerW + 4, yb);
-    ctx.moveTo(x0 - 4, ya); ctx.lineTo(x0, yb); ctx.moveTo(x0 + towerW + 4, ya); ctx.lineTo(x0 + towerW, yb); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(xl - 4, ya); ctx.lineTo(xl - 4, yb); ctx.moveTo(xr + 4, ya); ctx.lineTo(xr + 4, yb);
+    ctx.moveTo(xl - 4, ya); ctx.lineTo(xl, yb); ctx.moveTo(xr + 4, ya); ctx.lineTo(xr, yb); ctx.stroke();
   }
 
   // ---------------- tower crane (external climbing, beside the tower) ----------------
@@ -446,8 +477,9 @@
     ctx.fillStyle = "#ffffff";
     ctx.textAlign = "left"; ctx.textBaseline = "top";
     ctx.font = (big ? "700 15px" : "600 11px") + " 'IBM Plex Mono', ui-monospace, monospace";
-    const text = z.name.toUpperCase().split("").join(big ? " " : "");
-    ctx.fillText(text, vp.x0 + 14, vp.y0 + 10);
+    if ("letterSpacing" in ctx) ctx.letterSpacing = big ? "3px" : "1.5px";
+    ctx.fillText(z.name.toUpperCase(), vp.x0 + 14, vp.y0 + 10);
+    if ("letterSpacing" in ctx) ctx.letterSpacing = "0.5px";
     if (big) { ctx.font = "500 11px 'IBM Plex Mono', ui-monospace, monospace"; ctx.fillText("ALTITUDE ZONE · " + z.h + " m", vp.x0 + 14, vp.y0 + 30); }
     ctx.restore();
   }

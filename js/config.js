@@ -2,14 +2,15 @@
 (function () {
   "use strict";
 
+  // Six rarity tiers. `color` codes the tier everywhere in play (reveal, icon, pips, hoist lines).
   // Six rarity tiers. 8 × Megatall (125 m) = 1,000 m maximum.
   const TIERS = [
-    { key: "lowrise",    name: "Low-Rise",      m: 15,  emoji: "⬜", desc: "The answer almost everyone blurts out first." },
-    { key: "vanity",     name: "Vanity Height", m: 20,  emoji: "🟨", desc: "Feels clever — but it's the 'clever' answer everyone reaches for.", trap: true },
-    { key: "highrise",   name: "High-Rise",     m: 40,  emoji: "🟩", desc: "Solid. You got past the first few obvious picks." },
-    { key: "skyscraper", name: "Skyscraper",    m: 75,  emoji: "🟦", desc: "Genuinely uncommon, still recognisable." },
-    { key: "supertall",  name: "Supertall",     m: 105, emoji: "🟪", desc: "A true deep cut — specialist knowledge." },
-    { key: "megatall",   name: "Megatall",      m: 125, emoji: "💎", desc: "The designated gem of this prompt." }
+    { key: "lowrise",    name: "Low-Rise",      color: "#b9c8dd", m: 15,  emoji: "⬜", desc: "The answer almost everyone blurts out first." },
+    { key: "vanity",     name: "Vanity Height", color: "#ff9f43", m: 20,  emoji: "🟨", desc: "Feels clever — but it's the 'clever' answer everyone reaches for.", trap: true },
+    { key: "highrise",   name: "High-Rise",     color: "#3ddc97", m: 40,  emoji: "🟩", desc: "Solid. You got past the first few obvious picks." },
+    { key: "skyscraper", name: "Skyscraper",    color: "#4cc3ff", m: 75,  emoji: "🟦", desc: "Genuinely uncommon, still recognisable." },
+    { key: "supertall",  name: "Supertall",     color: "#b48cff", m: 105, emoji: "🟪", desc: "A true deep cut — specialist knowledge." },
+    { key: "megatall",   name: "Megatall",      color: "#f5b400", m: 125, emoji: "💎", desc: "The designated gem of this prompt." }
   ];
 
   // Effect intensity per tier (index matches TIERS). Tune the whole feel here.

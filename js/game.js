@@ -26,12 +26,7 @@
 
   // ---------------- tier icon (a tiny tower whose height reflects the tier) ----------------
   function tierIcon(key, size = 22) {
-    const i = key ? TIER_INDEX[key] : -1;
-    const h = i < 0 ? 2 : 4 + i * 3.2;
-    return `<svg class="ticon" viewBox="0 0 16 24" width="${size * 0.67}" height="${size}" aria-hidden="true">
-      <rect x="1" y="22.5" width="14" height="1.5" rx=".5" fill="currentColor" opacity=".35"/>
-      <rect x="4" y="${22.5 - h}" width="8" height="${h}" rx="1" fill="currentColor"/>
-      ${i === 5 ? '<rect x="7.4" y="1" width="1.2" height="4" fill="currentColor"/>' : ""}</svg>`;
+    return SkyIcons.building(key || "miss", { size });
   }
 
   // ---------------- round selection ----------------
@@ -217,22 +212,32 @@
     const title = t ? t.name : "Time's up";
     const examples = t ? [] : M.buildBank(res.q).bank.filter(e => e.tier === "lowrise" || e.tier === "highrise").sort(() => Math.random() - 0.5).slice(0, 3).map(e => e.display);
     const el = $("#reveal");
+    const key = t ? t.key : "miss";
+    const ti = t ? TIER_INDEX[t.key] : -1;
     el.className = "reveal " + (t ? "t-" + t.key : "miss");
     el.style.setProperty("--scrim", fx.scrim);
+    el.style.setProperty("--tc", t ? t.color : "#8fa3c4");
+    const letters = [...title.toUpperCase()].map((ch, i) => `<span style="--i:${i}">${ch === " " ? "&nbsp;" : esc(ch)}</span>`).join("");
+    const kicker = t ? (t.key === "megatall" ? "GEM · TIER 6 OF 6" : `TIER ${ti + 1} OF 6`) : "NO FLOORS ADDED";
     el.innerHTML = `
-      <div class="rv-rays" aria-hidden="true"></div>
+      <div class="rv-glow" aria-hidden="true"></div>
       <div class="rv-stack">
-        <div class="rv-icon">${t && t.key === "megatall" ? '<span class="rv-gem" aria-hidden="true">◆</span>' : tierIcon(res.tier, 64)}</div>
-        ${t && t.key === "megatall" ? '<div class="rv-badge mono">GEM</div>' : ""}
-        <h2 class="rv-title">${esc(title).toUpperCase()}</h2>
+        <div class="rv-head">
+          <div class="rv-icon">${SkyIcons.building(key, { size: 84, animate: !SkyGame.skipFx && !reduced() })}</div>
+          <div class="rv-titles">
+            <div class="rv-kicker mono">${kicker}</div>
+            <h2 class="rv-title" aria-label="${esc(title)}">${letters}</h2>
+          </div>
+        </div>
+        <div class="rv-rule" aria-hidden="true"></div>
         ${t && t.trap ? '<div class="rv-stamp mono" aria-hidden="true">TOO CLEVER</div>' : ""}
         <div class="rv-answer">${res.entry ? "“" + esc(res.entry.display) + "”" : "No answer accepted"}</div>
-        <div class="rv-gain mono">+${res.gain} m <span>·</span> tower ${state.height} m</div>
+        <div class="rv-gain mono"><b>+${res.gain} m</b><span>tower ${state.height} m</span></div>
         <p class="rv-fact mono ${fact ? "has-fact" : ""}">${esc(fact || (t ? t.desc : res.tries.length ? (res.tries.length === 1 ? "Your one try wasn't on the blueprints." : `None of your ${res.tries.length} tries were on the blueprints.`) : "The site sat idle: no floors added."))}</p>
         ${examples.length ? `<p class="rv-typed mono">Would have built: ${examples.map(esc).join(" · ")}</p>` : ""}
         ${typo ? `<p class="rv-typed mono">You typed: ${esc(res.input)}</p>` : ""}
         ${t && res.tries.length ? `<p class="rv-typed mono">Accepted after ${res.tries.length} rejected ${res.tries.length === 1 ? "try" : "tries"}</p>` : ""}
-        <button class="btn primary rv-next" id="nextBtn">${last ? "Top out ▲" : "Next floor ▲"}</button>
+        <button class="btn rv-next" id="nextBtn">${last ? "Top out" : "Next floor"} <span aria-hidden="true">▲</span></button>
       </div>`;
     el.hidden = false;
     $("#card").innerHTML = `<div class="card-mini mono">Prompt ${state.idx + 1} · ${esc(t ? t.name : "No floors")} · +${res.gain} m</div>`;
@@ -248,7 +253,7 @@
         Fx.burst({ x: cx, y: cy, count: fx.particles, kind: fx.kind, speed: t.key === "lowrise" || t.key === "vanity" ? 1.4 : 1 });
         if (t.key === "megatall") setTimeout(() => { Fx.burst({ x: cx * 0.5, y: cy * 0.8, count: 60, kind: "gold" }); Fx.burst({ x: cx * 1.5, y: cy * 0.8, count: 60, kind: "gold" }); }, 350);
       }
-      for (let i = 0; i < fx.rings; i++) setTimeout(() => Fx.ring({ x: cx, y: cy, color: t.key === "megatall" ? "#f5b400" : "#ffffff", maxR: 220 + i * 90, dur: 800 }), i * 140);
+      for (let i = 0; i < fx.rings; i++) setTimeout(() => Fx.ring({ x: cx, y: cy, color: t.color, maxR: 220 + i * 90, dur: 800, width: 2 }), i * 140);
       if (fx.shake) Fx.shake(fx.shake, t.key === "megatall" ? 450 : 220);
     } else Fx.shake(CFG.FX.miss.shake, 200);
 
@@ -348,8 +353,12 @@
     setTimeout(() => Tower.finish(), SkyGame.skipFx ? 0 : 2300);
     PlanSheets.render($("#plans"), h);
     requestAnimationFrame(() => {
-      const info = CadModel.start($("#cad"), h);
-      $("#cadMeta").textContent = `${info.levels} LEVELS · BUNDLED TUBE · RC CORE`;
+      // beside the tower: the tallest real landmark it cleared (or the first one to aim for)
+      const lm = best || MILESTONES.find(m => !m.threshold);
+      const label = lm.name.replace(/\s*\(.*\)$/, "").replace(/ target$/, "");
+      const note = (best ? "CLEARED · " : "NEXT TARGET · ") + (lm.name.includes("(roof)") ? `${lm.h} m roof` : `${lm.h} m`);
+      const info = CadModel.start($("#cad"), h, { name: lm.name, label, h: lm.h, note });
+      $("#cadMeta").textContent = `${info.levels} LEVELS · BUNDLED TUBE · TO SCALE WITH ${label.toUpperCase()}`;
     });
     if (h > store.get("sky_best", 0)) store.set("sky_best", h);
   }

@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=20261127e" />
+  <link rel="stylesheet" href="css/style.css?v=20261129a" />
 </head>
 <body data-phase="intro">
   <!-- backgrounds -->
@@ -58,7 +58,7 @@
   <section id="end">
     <div id="endTop">
       <div id="cadWrap">
-        <canvas id="cad" aria-label="Rotating 3D structural model of your tower. Drag to rotate."></canvas>
+        <canvas id="cad" aria-label="Rotating 3D structural models of your tower and the tallest landmark it cleared, to scale. Drag to rotate."></canvas>
         <ul class="cad-legend mono" aria-label="Model colour legend">
           <li><i style="background:#0047ab"></i>Columns</li>
           <li><i style="background:#00a0aa"></i>Beams</li>
@@ -66,8 +66,9 @@
           <li><i style="background:#d6282e"></i>RC core</li>
           <li><i style="background:#f27814"></i>Belt trusses</li>
           <li><i style="background:#1a9e5a"></i>Supports</li>
+          <li><i style="background:#16284e"></i>Landmark</li>
         </ul>
-        <div class="cad-cap"><b>STRUCTURAL MODEL</b><span id="cadMeta" class="mono"></span><span class="mono drag">DRAG TO ROTATE</span></div>
+        <div class="cad-cap"><b>STRUCTURAL MODELS</b><span id="cadMeta" class="mono"></span><span class="mono drag">DRAG TO ROTATE</span></div>
       </div>
       <div id="archCap" class="cad-cap"><b>ARCHITECTURAL MODEL</b><span class="mono">CONCRETE · STEEL · GLASS</span></div>
     </div>
@@ -77,16 +78,18 @@
   <noscript><p style="padding:2rem;color:#fff">Skyscraper.io needs JavaScript to build towers.</p></noscript>
 
   <script src="js/viewport.js?v=20261127a"></script>
-  <script src="js/config.js?v=20261127c"></script>
+  <script src="js/config.js?v=20261129a"></script>
   <script src="data/questions.js?v=20261127e"></script>
   <script src="js/matcher.js?v=20261127e"></script>
   <script src="data/expansions.js?v=20261127c"></script>
   <script>SkyMatcher.applyExpansions(window.SKYSCRAPER_DATA, window.SKYSCRAPER_EXPANSIONS);</script>
   <script src="js/sfx.js?v=20261127f"></script>
-  <script src="js/fx.js?v=20261127c"></script>
-  <script src="js/flat.js?v=20261127c"></script>
+  <script src="js/fx.js?v=20261129a"></script>
+  <script src="js/flat.js?v=20261129a"></script>
   <script src="js/tower.js?v=20261127c"></script>
-  <script src="js/cad.js?v=20261127c"></script>
-  <script src="js/game.js?v=20261127d"></script>
+  <script src="js/landmarks.js?v=20261129a"></script>
+  <script src="js/cad.js?v=20261129a"></script>
+  <script src="js/icons.js?v=20261129a"></script>
+  <script src="js/game.js?v=20261129a"></script>
 </body>
 </html>

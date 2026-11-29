@@ -33,6 +33,17 @@ The end screen is unchanged: white blueprint grid, isometric tower on the right,
 
 **Verified on 2026-11-26:** 3 full rounds with no console errors; works from `file://`; no errors without WebAudio; reduced motion gives a calm version; mute survives a reload; 60 fps in a Pixel 7 emulation during a gem hoist, reveal and build-up (measured on a server CPU, not a real phone). Hoist timings match the brief within about 250 ms.
 
+## 2026-11-29 patch: tier reveals, tapering tower, landmark models
+
+| Area | Where |
+|---|---|
+| Each tier has a `color` in `TIERS` (Low-Rise grey, Vanity orange, High-Rise green, Skyscraper sky blue, Supertall violet, Megatall gold). Used by the reveal, pips, hoist lines and icons | `js/config.js` |
+| Tier building icons (one silhouette per tier). Animated version: ground line draws, mini crane, floors stack, crown drops, crane leaves. Static version is used in the end-screen rows | `js/icons.js` (`SkyIcons.building`) |
+| Reveal: icon left of the tier name, tier-tinted scrim with blur, per-tier title entrance (Low-Rise rise, Vanity wobble + stamp, High-Rise tracking, Skyscraper wipe, Supertall stagger + glow, Megatall gold sheen) | `showReveal()`, "tier reveal" block at the end of `css/style.css` |
+| In-game tower is drawn corner-on from the same nine bundled tubes as the end-screen model, so it steps in as it rises (6 → 5 → 4 → 3 → 2 tube widths at 240, 330, 780, 880 m) | `drawTower()` / `spanAt()` in `js/flat.js` |
+| End screen: rotating wireframe of the tallest landmark cleared (or Pisa as the next target) to the left of the tower's structural model, same scale and rotation, with dashed height lines. 16 parametric models | `js/landmarks.js`, `CadModel.start(cv, h, landmark)` in `js/cad.js` |
+| Polish: hoist tier labels moved to the left edge (they collided with the ruler), real letter-spacing on the zone caption, no blinking timer/topping text, question card hidden during hoist and reveal | `js/fx.js`, `js/flat.js`, CSS |
+
 ## Data
 
 - **Prompt rule (from Ellis, 2026-11-26):** keep a prompt only if a typical CE undergraduate can name several valid answers. Rarity should come from going deeper, not from needing obscure trivia to score at all. "Name a bridge type" (suspension, arch, tied-arch…) is the model. "Name a named truss" was removed because even its common tiers are 19th-century patent names.
