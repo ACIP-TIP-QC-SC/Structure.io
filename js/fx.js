@@ -137,24 +137,15 @@
     if (h.miss) ty = tagY + Math.pow(k, 2) * (H * 0.8);
     if (h.trap && k >= 1) { h.settle = Math.min(1, h.settle + 0.05); ty += 20 * easeOutBack(h.settle, 0.8); }
     const hx = W / 2;
-    ctx.strokeStyle = "rgba(255,255,255,0.85)"; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(hx, 0); ctx.lineTo(hx, h.miss ? Math.max(0, tagY - 60 - k * 200) : ty - 44); ctx.stroke();
+    const gem = h.tierIndex === 5 && k > 0.6;
+    // wire rope: two falls reeved through the hook block; strands scroll while it climbs
+    const ropeEnd = h.miss ? Math.max(0, tagY - 102 - k * 200) : ty - 102;
+    const travel = h.miss ? 0 : cam;
+    for (const dx of [-5, 5]) wireRope(ctx, hx + dx, 0, ropeEnd + (h.miss ? 0 : 4), travel * (dx < 0 ? 1 : -1));
     ctx.save();
-    ctx.translate(hx, ty - 44); ctx.rotate(sway);
-    drawHook(ctx);
-    // tag
-    ctx.font = "700 18px 'IBM Plex Mono', ui-monospace, monospace";
-    const text = "“" + (h.label.length > 34 ? h.label.slice(0, 33) + "…" : h.label) + "”";
-    const tw = ctx.measureText(text).width + 36;
-    ctx.translate(0, 44);
-    ctx.shadowColor = h.tierIndex === 5 && k > 0.6 ? "rgba(245,180,0,0.9)" : "rgba(160,200,255,0.8)";
-    ctx.shadowBlur = 18;
-    ctx.fillStyle = "#ffffff";
-    roundRect(ctx, -tw / 2, 0, tw, 40, 20); ctx.fill();
-    ctx.shadowBlur = 0;
-    ctx.lineWidth = 2.5; ctx.strokeStyle = h.tierIndex === 5 && k > 0.6 ? "#f5b400" : "#0047ab"; ctx.stroke();
-    ctx.fillStyle = "#0047ab"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    ctx.fillText(text, 0, 21);
+    ctx.translate(hx, ty - 72); ctx.rotate(sway);
+    if (h.miss) { ctx.restore(); ctx.save(); ctx.translate(hx, ty - 72); ctx.rotate(Math.min(0.5, k * 0.9)); }
+    drawRig(ctx, now, travel, gem, h.label, h.miss);
     ctx.restore();
 
     if (k >= 1 && !h.done) {
@@ -169,21 +160,116 @@
     }
   }
 
-  function drawHook(c) {
-    // hook block
-    c.fillStyle = "#e8eef8"; c.strokeStyle = "#0047ab"; c.lineWidth = 2;
-    roundRect(c, -11, -14, 22, 18, 4); c.fill(); c.stroke();
-    // hard hat (the mascot's only warm colour)
+  // wire rope: dark core, light lay, strand ticks that scroll with the hoist
+  function wireRope(c, x, y0, y1, offset) {
+    if (y1 <= y0) return;
+    c.save();
+    c.lineCap = "butt";
+    c.strokeStyle = "#2b3c5c"; c.lineWidth = 3.4;
+    c.beginPath(); c.moveTo(x, y0); c.lineTo(x, y1); c.stroke();
+    c.strokeStyle = "#c9d4e6"; c.lineWidth = 2.2;
+    c.beginPath(); c.moveTo(x, y0); c.lineTo(x, y1); c.stroke();
+    c.strokeStyle = "rgba(43,60,92,0.75)"; c.lineWidth = 1;
+    c.beginPath();
+    const o = ((offset % 4) + 4) % 4;
+    for (let y = y0 - 4 + o; y < y1; y += 4) { c.moveTo(x - 1.1, y); c.lineTo(x + 1.1, y + 2.2); }
+    c.stroke();
+    c.restore();
+  }
+
+  // hook block with two sheaves, swivel, forged hook with safety latch, wire slings and a steel I-beam
+  // carrying the answer. Origin = block centre-line, 72 px above the beam's top flange.
+  function drawRig(c, now, travel, gem, label, miss) {
+    const steel = "#c9d4e6", ink = "#1c2c4a", SC = 1.35;
+    c.save(); c.scale(SC, SC);
+    // --- block: cheek plates + sheaves ---
+    c.fillStyle = "#e9eef6"; c.strokeStyle = ink; c.lineWidth = 1.6;
+    roundRect(c, -15, -22, 30, 26, 5); c.fill(); c.stroke();
+    const rot = travel / 9;
+    for (const sx of [-5, 5]) {
+      c.save(); c.translate(sx, -12);
+      c.fillStyle = "#8ea2c2"; c.beginPath(); c.arc(0, 0, 6.2, 0, Math.PI * 2); c.fill();
+      c.strokeStyle = ink; c.lineWidth = 1; c.stroke();
+      c.rotate(sx < 0 ? rot : -rot);
+      c.strokeStyle = "#e9eef6"; c.lineWidth = 1.1;
+      c.beginPath(); for (let q = 0; q < 3; q++) { const a = q * Math.PI / 3; c.moveTo(Math.cos(a) * -4.6, Math.sin(a) * -4.6); c.lineTo(Math.cos(a) * 4.6, Math.sin(a) * 4.6); } c.stroke();
+      c.fillStyle = ink; c.beginPath(); c.arc(0, 0, 1.5, 0, Math.PI * 2); c.fill();
+      c.restore();
+    }
+    // hazard stripes along the bottom of the block
+    c.save(); roundRect(c, -15, -3, 30, 7, 3); c.clip();
+    c.fillStyle = "#ffc629"; c.fillRect(-15, -3, 30, 7);
+    c.fillStyle = ink; for (let x = -20; x < 18; x += 6) { c.beginPath(); c.moveTo(x, 4); c.lineTo(x + 3, 4); c.lineTo(x + 7, -3); c.lineTo(x + 4, -3); c.closePath(); c.fill(); }
+    c.restore();
+    c.strokeStyle = ink; c.lineWidth = 1.6; roundRect(c, -15, -22, 30, 26, 5); c.stroke();
+    // Hook's hard hat, perched on the block (the mascot)
     c.fillStyle = "#ffc629";
-    c.beginPath(); c.arc(0, -14, 11, Math.PI, 0); c.closePath(); c.fill();
-    c.fillRect(-14, -15, 28, 3);
-    // eyes
-    c.fillStyle = "#0a1f44"; c.fillRect(-5, -8, 2.5, 3); c.fillRect(3, -8, 2.5, 3);
-    // the hook itself
-    c.strokeStyle = "#ffffff"; c.lineWidth = 3;
-    c.beginPath(); c.moveTo(0, 4); c.lineTo(0, 16); c.arc(-6, 16, 6, 0, Math.PI * 0.9); c.stroke();
-    // slings to the tag
-    c.lineWidth = 1.5; c.beginPath(); c.moveTo(0, 18); c.lineTo(-30, 44); c.moveTo(0, 18); c.lineTo(30, 44); c.stroke();
+    c.beginPath(); c.arc(0, -22, 8, Math.PI, 0); c.closePath(); c.fill();
+    c.fillRect(-11, -23, 22, 2.5);
+    // --- swivel + forged hook ---
+    c.fillStyle = steel; c.strokeStyle = ink; c.lineWidth = 1.2;
+    c.fillRect(-3.5, 4, 7, 6); c.strokeRect(-3.5, 4, 7, 6);
+    c.beginPath(); c.ellipse(0, 11, 5, 2, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+    // hook body: shank down, bowl to the left, tapering point back up
+    c.beginPath();
+    c.moveTo(-2.6, 13); c.lineTo(2.6, 13);
+    c.lineTo(2.8, 22);
+    c.bezierCurveTo(3.2, 34, -12, 36, -12.5, 25);   // outer bowl
+    c.lineTo(-11.5, 20.5);                            // point
+    c.lineTo(-8.6, 24);
+    c.bezierCurveTo(-8.4, 30, -1.6, 30, -2.2, 22);   // inner throat
+    c.closePath();
+    c.fillStyle = "#dfe6f1"; c.fill(); c.stroke();
+    // safety latch
+    c.strokeStyle = "#ffc629"; c.lineWidth = 1.6;
+    c.beginPath(); c.moveTo(-2.4, 19); c.lineTo(-10.8, 21); c.stroke();
+    c.restore();
+    const hookX = -7 * SC, hookY = 30 * SC;
+    // --- the beam ---
+    c.font = "700 16px 'IBM Plex Mono', ui-monospace, monospace";
+    const text = label.length > 30 ? label.slice(0, 29) + "…" : label;
+    const bw = Math.max(170, c.measureText(text).width + 70), bh = 40, by = 76;
+    // wire slings from the hook bowl to two shackles on the top flange
+    const sxL = -bw * 0.32, sxR = bw * 0.32;
+    c.strokeStyle = "#2b3c5c"; c.lineWidth = 2.6;
+    c.beginPath(); c.moveTo(hookX, hookY); c.lineTo(sxL, by - 5); c.moveTo(hookX, hookY); c.lineTo(sxR, by - 5); c.stroke();
+    c.strokeStyle = steel; c.lineWidth = 1.4;
+    c.beginPath(); c.moveTo(hookX, hookY); c.lineTo(sxL, by - 5); c.moveTo(hookX, hookY); c.lineTo(sxR, by - 5); c.stroke();
+    for (const sx of [sxL, sxR]) {
+      c.strokeStyle = "#ffc629"; c.lineWidth = 2;
+      c.beginPath(); c.arc(sx, by - 3, 3.2, Math.PI * 1.05, Math.PI * 1.95, false); c.stroke();
+      c.fillStyle = ink; c.fillRect(sx - 3.5, by - 1.5, 7, 1.5);
+    }
+    // I-beam in elevation: flanges + web, end plates, bolt holes and stiffeners
+    c.save();
+    c.shadowColor = gem ? "rgba(245,180,0,0.85)" : "rgba(150,195,255,0.6)"; c.shadowBlur = 16;
+    const flange = gem ? "#f5b400" : "#9fb3d1";
+    c.fillStyle = flange;
+    c.fillRect(-bw / 2, by, bw, 7); c.fillRect(-bw / 2, by + bh - 7, bw, 7);
+    c.restore();
+    const wg = c.createLinearGradient(0, by + 7, 0, by + bh - 7);
+    wg.addColorStop(0, "#1f3b6e"); wg.addColorStop(0.5, "#2c4c86"); wg.addColorStop(1, "#1b3463");
+    c.fillStyle = wg; c.fillRect(-bw / 2 + 4, by + 7, bw - 8, bh - 14);
+    c.fillStyle = "rgba(255,255,255,0.35)"; c.fillRect(-bw / 2, by, bw, 1.5); c.fillRect(-bw / 2, by + bh - 7, bw, 1.2);
+    c.strokeStyle = ink; c.lineWidth = 1.2; c.strokeRect(-bw / 2, by, bw, bh);
+    // end plates with bolt holes
+    c.fillStyle = flange; c.fillRect(-bw / 2, by + 7, 6, bh - 14); c.fillRect(bw / 2 - 6, by + 7, 6, bh - 14);
+    c.fillStyle = ink;
+    for (const ex of [-bw / 2 + 13, bw / 2 - 13]) for (const ey of [by + 13, by + bh - 13]) { c.beginPath(); c.arc(ex, ey, 1.6, 0, Math.PI * 2); c.fill(); }
+    // stiffeners under each shackle
+    c.strokeStyle = "rgba(160,185,220,0.55)"; c.lineWidth = 2;
+    c.beginPath(); for (const sx of [sxL, sxR]) { c.moveTo(sx, by + 7); c.lineTo(sx, by + bh - 7); } c.stroke();
+    // the answer, stencilled on the web
+    c.fillStyle = "#ffffff"; c.textAlign = "center"; c.textBaseline = "middle";
+    c.fillText(text, 0, by + bh / 2 + 1);
+    // tag line trailing from one end, swinging a little
+    const swing = Math.sin(now / 420) * 6;
+    c.strokeStyle = "rgba(255,214,120,0.85)"; c.lineWidth = 1.2;
+    c.beginPath(); c.moveTo(bw / 2 - 3, by + bh); c.quadraticCurveTo(bw / 2 + 4 + swing, by + bh + 22, bw / 2 + swing * 1.6, by + bh + 44); c.stroke();
+    if (miss) {
+      c.strokeStyle = "rgba(255,90,90,0.9)"; c.lineWidth = 2.4;
+      c.beginPath(); c.moveTo(-bw / 2 + 8, by + 6); c.lineTo(bw / 2 - 8, by + bh - 6); c.stroke();
+    }
   }
   function roundRect(c, x, y, w, h, r) {
     c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r);
