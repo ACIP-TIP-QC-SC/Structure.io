@@ -21,7 +21,7 @@
   const wait = ms => new Promise(r => setTimeout(r, SkyGame.skipFx ? 0 : ms));
 
   const state = { phase: "intro", round: [], idx: 0, tries: [], cueTimer: 0, results: [], height: 0, shown: 0, timer: 0, deadline: 0, locked: false, cdTimer: 0, revealReady: 0 };
-  const mobile = () => window.innerWidth < 900;
+  const mobile = () => SkyViewport.size().W < 900;
   function setPhase(p) { state.phase = p; document.body.dataset.phase = p; }
 
   // ---------------- tier icon (a tiny tower whose height reflects the tier) ----------------
@@ -45,7 +45,7 @@
 
   // ---------------- layout for the canvas renderers ----------------
   function viewport() {
-    const W = window.innerWidth, H = window.innerHeight;
+    const { W, H } = SkyViewport.size();
     const top = ($("#topbar").getBoundingClientRect().bottom || 60) + 8;
     if (state.phase === "end") {
       if (mobile()) {
@@ -245,7 +245,7 @@
     requestAnimationFrame(() => el.classList.add("in"));
 
     // effects scaled by tier
-    const cx = window.innerWidth / 2, cy = window.innerHeight * 0.42;
+    const vs = SkyViewport.size(), cx = vs.W / 2, cy = vs.H * 0.42;
     if (t) {
       if (t.key === "megatall") sfx("gem");
       if (fx.flash) Fx.flash({ color: fx.flash.color || "#ffffff", alpha: fx.flash.alpha, dur: fx.flash.ms });

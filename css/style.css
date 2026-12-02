@@ -17,6 +17,8 @@
   --top-h: 60px;
 }
 * { box-sizing: border-box; }
+/* No double-tap zoom anywhere (iPad Safari). Canvases below override with their own touch-action. */
+*, *::before, *::after { touch-action: manipulation; }
 /* Lock the page: nothing may scroll or rubber-band (iOS keyboard pan bug). js/viewport.js keeps it pinned. */
 html, body {
   position: fixed; inset: 0; width: 100%; height: 100%;
